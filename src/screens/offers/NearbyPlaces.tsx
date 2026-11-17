@@ -101,7 +101,7 @@ export function NearbyPlaces() {
             />
           </View>
         ))}
-      {state.status === 'done' && state.places.length > 0 && <Txt kind="label">المصدر: Google Maps</Txt>}
+      {state.status === 'done' && state.places.length > 0 && <Txt kind="label">المصدر: OpenStreetMap (المسافة بخط مستقيم)</Txt>}
     </Tile>
   );
 }

@@ -48,8 +48,12 @@ export function parsePlaces(payload: unknown): NearbyPlace[] {
     .sort((a, b) => (a.km ?? Number.POSITIVE_INFINITY) - (b.km ?? Number.POSITIVE_INFINITY));
 }
 
-/** Opens driving directions to the place in Google Maps. Built from coordinates and the place id only. */
+/**
+ * Opens driving directions to the place in Google Maps. Built from coordinates only for
+ * OpenStreetMap places, and with the Google place id too when the place came from Google.
+ */
 export function directionsUrl(place: Pick<NearbyPlace, 'lat' | 'lng' | 'placeId'>): string {
   const destination = encodeURIComponent(`${place.lat},${place.lng}`);
-  return `https://www.google.com/maps/dir/?api=1&destination=${destination}&destination_place_id=${encodeURIComponent(place.placeId)}&travelmode=driving`;
+  const base = `https://www.google.com/maps/dir/?api=1&destination=${destination}&travelmode=driving`;
+  return place.placeId.startsWith('osm:') ? base : `${base}&destination_place_id=${encodeURIComponent(place.placeId)}`;
 }

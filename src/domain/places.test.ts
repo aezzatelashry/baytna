@@ -43,7 +43,13 @@ describe('parsePlaces', () => {
 describe('directionsUrl', () => {
   test('points Google Maps at the coordinates and the place id', () => {
     expect(directionsUrl(place)).toBe(
-      'https://www.google.com/maps/dir/?api=1&destination=24.7%2C46.7&destination_place_id=abc123&travelmode=driving',
+      'https://www.google.com/maps/dir/?api=1&destination=24.7%2C46.7&travelmode=driving&destination_place_id=abc123',
+    );
+  });
+
+  test('uses the coordinates alone for an OpenStreetMap place, which has no Google place id', () => {
+    expect(directionsUrl({ ...place, placeId: 'osm:N:665834510' })).toBe(
+      'https://www.google.com/maps/dir/?api=1&destination=24.7%2C46.7&travelmode=driving',
     );
   });
 });
