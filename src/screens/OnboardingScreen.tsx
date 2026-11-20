@@ -5,8 +5,10 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { Button, Chip, Field, Tile, Txt } from '@/components/kit';
 import { Radius, RowDir, Spacing, themed } from '@/constants/theme';
 import { formatSar, parsePrice } from '@/domain/budget';
+import { plannedMealIds } from '@/domain/starter';
 import { DIET_TAG_LABELS, type DietTag } from '@/domain/types';
-import { useStore } from '@/store/store';
+import { weekDays } from '@/domain/week';
+import { currentWeekStart, useStore } from '@/store/store';
 
 const DIET_TAGS = Object.keys(DIET_TAG_LABELS) as DietTag[];
 const STEP_TITLES = ['ميزانية الأسبوع', 'مين في البيت؟', 'أول خطة أكل'];
@@ -40,7 +42,17 @@ export function OnboardingScreen() {
     }
     if (step === 1) handleAddMember();
     if (!isLast) return setStep(step + 1);
+    startWeek();
+  };
+  // Skipping the questions still starts the family with a week's plan and the list for it, so the
+  // list has items for the offers lookup and the comparison has something to compare.
+  const handleSkip = (): void => startWeek();
+
+  /** Plans the week, puts every planned meal's ingredients on the list, and opens the app. */
+  const startWeek = (): void => {
     generatePlan();
+    const { plan, weekStartsOn, addMealToList } = useStore.getState();
+    for (const mealId of plannedMealIds(plan, weekDays(currentWeekStart(weekStartsOn)))) addMealToList(mealId);
     finishOnboarding();
   };
 
@@ -88,13 +100,15 @@ export function OnboardingScreen() {
             </>
           )}
           {step === 2 && (
-            <Txt>هنعملك خطة 21 وجبة للأسبوع: يوم لحم، يوم سمك، ويومين دجاج. وتقدر تبدّل أي وجبة بعد كده.</Txt>
+            <Txt>
+              هنعملك خطة 21 وجبة للأسبوع: يوم لحم، يوم سمك، ويومين دجاج، وقائمة مشتريات للوجبات دي. وتقدر تبدّل أي وجبة بعد كده.
+            </Txt>
           )}
         </Tile>
       </Animated.View>
 
       <Button kind="primary" label={isLast ? 'اعمل الخطة وابدأ' : 'التالي'} onPress={handleNext} />
-      <Button label="تخطّى دلوقتي" onPress={finishOnboarding} />
+      <Button label="تخطّى الأسئلة وابدأ بخطة جاهزة" onPress={handleSkip} />
     </View>
   );
 }
