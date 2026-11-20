@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { Button, Row, Tile, Txt } from '@/components/kit';
+import { Button, Tile, Txt } from '@/components/kit';
 import { Radius, RowDir, Spacing, themed } from '@/constants/theme';
 import { badgeFacts } from '@/domain/badge-facts';
 import { BADGE_TIER_LABELS, evaluateBadges, type Badge } from '@/domain/badges';
@@ -62,25 +62,35 @@ export function BadgesTile() {
       )}
       {shown.length === 0 && <Txt>كل الشارات اتجمعت الأسبوع ده.</Txt>}
       {shown.map((badge) => (
-        <BadgeRow key={badge.id} badge={badge} />
+        <BadgeRow key={badge.id} badge={badge} showHow={isOpen} />
       ))}
       <Button kind="secondary" label={isOpen ? 'اخفي الباقي' : 'كل الشارات'} onPress={() => setIsOpen(!isOpen)} />
     </Tile>
   );
 }
 
-function BadgeRow({ badge }: { badge: Badge }) {
+/** One badge on a line: its name and how far along it is as a percentage; the rule only when the list is open. */
+function BadgeRow({ badge, showHow }: { badge: Badge; showHow: boolean }) {
   const styles = useStyles();
+  const percent = Math.round(badge.fraction * 100);
   return (
     <View style={styles.badge}>
-      <Row>
+      <View style={styles.line}>
         <Txt kind="strong" style={styles.grow}>
           {badge.title}
         </Txt>
-        <Txt kind="label">{badge.isEarned ? 'اتجمعت' : `${BADGE_TIER_LABELS[badge.tier]} ${badge.xp} نقطة`}</Txt>
-      </Row>
+        <View style={styles.percentChip}>
+          <Txt kind="label" style={styles.percentText}>
+            {badge.isEarned ? 'اتجمعت' : `${percent}%`}
+          </Txt>
+        </View>
+      </View>
       <Bar fraction={badge.fraction} />
-      {!badge.isEarned && <Txt kind="label">{badge.how}</Txt>}
+      {showHow && (
+        <Txt kind="label">
+          {badge.isEarned ? `${BADGE_TIER_LABELS[badge.tier]}` : `${badge.how} ${BADGE_TIER_LABELS[badge.tier]}، ${badge.xp} نقطة.`}
+        </Txt>
+      )}
     </View>
   );
 }
@@ -98,6 +108,9 @@ function Bar({ fraction }: { fraction: number }) {
 const useStyles = themed((c) => ({
   grow: { flex: 1 },
   badge: { gap: Spacing.one, paddingVertical: Spacing.one },
+  line: { flexDirection: RowDir, alignItems: 'center', gap: Spacing.two },
+  percentChip: { paddingHorizontal: Spacing.two, borderRadius: Radius.pill, backgroundColor: c.paper3 },
+  percentText: { color: c.brand },
   track: { height: BAR_HEIGHT, borderRadius: Radius.pill, backgroundColor: c.track, flexDirection: RowDir },
   fill: { height: BAR_HEIGHT, borderRadius: Radius.pill, backgroundColor: c.brand },
 }));

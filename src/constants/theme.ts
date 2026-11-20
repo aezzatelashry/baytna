@@ -325,7 +325,7 @@ export const Font = {
 
 export const Size = { figure: 80, head: 28, title: 20, body: 17, label: 14, tab: 12 } as const;
 
-export const Radius = { card: 24, control: 14, sheet: 28, pill: 999 } as const;
+export const Radius = { card: 20, control: 14, sheet: 28, pill: 999 } as const;
 
 export const Rule = { hair: 1, bar: 2, ring: 3 } as const;
 

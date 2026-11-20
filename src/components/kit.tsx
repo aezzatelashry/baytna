@@ -304,10 +304,12 @@ const useStyles = themed((c) => ({
   ok: { color: c.ok },
   tight: { color: c.tight },
   over: { color: c.over },
+  // A hairline instead of a shadow: the cards sit flat on the ground and the screen reads lighter.
   tile: {
     backgroundColor: c.paper2,
     borderRadius: Radius.card,
-    boxShadow: c.shadow,
+    borderWidth: Rule.hair,
+    borderColor: c.rule,
     padding: Spacing.three,
     gap: Spacing.two,
   },

@@ -101,7 +101,16 @@ export function BudgetScreen({ onOpenSettings, onOpenList, onOpenMeals }: Budget
       </View>
 
       <Tile>
-        <Txt kind="label">الباقي من {formatSar(summary.budget)} ريال</Txt>
+        <View style={styles.labelLine}>
+          <Txt kind="label" style={styles.grow}>
+            الباقي من {formatSar(summary.budget)} ريال
+          </Txt>
+          <View style={styles.percentChip}>
+            <Txt kind="label" style={styles.percentText}>
+              {Math.round(spentShare * 100)}% اتصرف
+            </Txt>
+          </View>
+        </View>
         <View style={styles.figureLine}>
           <CountUp kind="figure" value={summary.remaining} tone={summary.status} style={styles.figure} />
           <Txt kind="strong">ريال</Txt>
@@ -278,6 +287,9 @@ const useStyles = themed((c) => ({
   header: { flexDirection: RowDir, alignItems: 'center' },
   grow: { flex: 1 },
   center: { textAlign: 'center' },
+  labelLine: { flexDirection: RowDir, alignItems: 'center', gap: Spacing.two },
+  percentChip: { paddingHorizontal: Spacing.two, borderRadius: Radius.pill, backgroundColor: c.paper3 },
+  percentText: { color: c.brand },
   figureLine: { flexDirection: RowDir, alignItems: 'baseline', gap: Spacing.two },
   figure: { fontSize: FIGURE_SIZE, lineHeight: FIGURE_SIZE * 1.2 },
   stats: { flexDirection: RowDir, paddingTop: Spacing.two },
