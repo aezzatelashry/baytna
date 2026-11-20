@@ -50,7 +50,7 @@ export function BadgesTile() {
     <Tile>
       <Txt kind="title">شارات العيلة</Txt>
       <Txt kind="strong">
-        مستوى العيلة: {standing.level.name}. جمعتوا {standing.earnedCount} شارات من {standing.badges.length}.
+        مستوى العيلة: {standing.level.name}. الشارات اللي اتجمعت: {standing.earnedCount} من {standing.badges.length}.
       </Txt>
       {nextAt !== null && (
         <>

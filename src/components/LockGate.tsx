@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { AppState, View } from 'react-native';
 
 import { Button, Icon, Txt, type IconName } from '@/components/kit';
@@ -13,11 +13,17 @@ type GateProps = {
   children: ReactNode;
 };
 
-/** True once the saved settings are read back, so the lock choice is known before anything shows. */
+/**
+ * True once the saved settings are read back, so the lock choice is known before anything shows.
+ * The server snapshot is false, so the web's server render and its first client render agree
+ * even when the browser reads its storage at once.
+ */
 function useIsHydrated(): boolean {
-  const [isHydrated, setIsHydrated] = useState(() => useStore.persist.hasHydrated());
-  useEffect(() => useStore.persist.onFinishHydration(() => setIsHydrated(true)), []);
-  return isHydrated;
+  return useSyncExternalStore(
+    (onChange) => useStore.persist.onFinishHydration(onChange),
+    () => useStore.persist.hasHydrated(),
+    () => false,
+  );
 }
 
 /**
