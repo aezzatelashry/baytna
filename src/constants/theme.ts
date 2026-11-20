@@ -7,6 +7,8 @@
  * have no Arabic glyphs).
  * Revised 2026-11-15: the owner rejected the green. Three colour themes replace it
  * (royal violet by default, berry, azure) and the owner picks one in settings.
+ * Revised 2026-11-20 (Hallmark redesign, full): a calm green, Meadow, is the default again,
+ * chosen by the owner after comparing with the Android build; the three others stay as choices.
  */
 import '@/global.css';
 
@@ -65,7 +67,57 @@ export interface Palette {
 const DARK_SHADOW = '0 2px 14px rgba(0, 0, 0, 0.4)';
 const DARK_SCRIM = 'rgba(0, 0, 0, 0.62)';
 
-/** Royal: electric violet on a cool white, with a hot coral for prices. The default. */
+/**
+ * Meadow: a calm forest green on a pale mint, with amber for prices. The default since
+ * the 2026-11-20 redesign, picked by the owner after comparing with the Android build.
+ */
+const meadowLight: Palette = {
+  isDark: false,
+  paper: '#F4F8F3',
+  paper2: '#FFFFFF',
+  paper3: '#E3EEE4',
+  ink: '#142218',
+  muted: '#4F6155',
+  rule: '#D8E4D9',
+  brand: '#1E6B45',
+  brandPressed: '#16533A',
+  brandInk: '#FFFFFF',
+  accent: '#A8500A',
+  accentInk: '#FFFFFF',
+  accentSoft: '#FDEBD3',
+  track: '#DCE8DD',
+  shadow: '0 2px 10px rgba(30, 107, 69, 0.08)',
+  scrim: 'rgba(20, 34, 24, 0.5)',
+  focus: '#B77900',
+  ok: '#1E6B45',
+  tight: '#8F5600',
+  over: '#B3261E',
+};
+
+const meadowDark: Palette = {
+  isDark: true,
+  paper: '#0E1A12',
+  paper2: '#16271C',
+  paper3: '#0A130D',
+  ink: '#EEF6EF',
+  muted: '#A9BFAE',
+  rule: '#2A4231',
+  brand: '#6FD09A',
+  brandPressed: '#58B982',
+  brandInk: '#06210F',
+  accent: '#FFB46B',
+  accentInk: '#3A1D02',
+  accentSoft: '#43290F',
+  track: '#223A29',
+  shadow: DARK_SHADOW,
+  scrim: DARK_SCRIM,
+  focus: '#FFD166',
+  ok: '#6FD09A',
+  tight: '#FFC857',
+  over: '#FF9C8F',
+};
+
+/** Royal: electric violet on a cool white, with a hot coral for prices. */
 const royalLight: Palette = {
   isDark: false,
   paper: '#F6F4FF',
@@ -208,12 +260,14 @@ const oceanDark: Palette = {
 
 /** Every colour theme the owner can pick in settings, each with a light and a dark side. */
 export const Palettes: Record<ColorTheme, { readonly light: Palette; readonly dark: Palette }> = {
+  meadow: { light: meadowLight, dark: meadowDark },
   royal: { light: royalLight, dark: royalDark },
   sunset: { light: sunsetLight, dark: sunsetDark },
   ocean: { light: oceanLight, dark: oceanDark },
 };
 
 export const COLOR_THEME_LABELS: Record<ColorTheme, string> = {
+  meadow: 'أخضر هادي',
   royal: 'بنفسجي ملكي',
   sunset: 'توتي دافي',
   ocean: 'أزرق محيط',
@@ -296,7 +350,7 @@ function templateColors(palette: Palette) {
   } as const;
 }
 
-export const Colors = { light: templateColors(royalLight), dark: templateColors(royalDark) } as const;
+export const Colors = { light: templateColors(meadowLight), dark: templateColors(meadowDark) } as const;
 
 export type ThemeColor = keyof ReturnType<typeof templateColors>;
 

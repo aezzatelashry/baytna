@@ -879,6 +879,14 @@ export const useStore = create<Store>()(
         })),
       markPushed: (lastPushedAt) => set({ lastPushedAt }),
     }),
-    { name: 'baytna-v1', storage: createJSONStorage(() => AsyncStorage) },
+    {
+      name: 'baytna-v1',
+      storage: createJSONStorage(() => AsyncStorage),
+      // Version 1 is the calm green redesign: phones that saved an older look switch to it once,
+      // and can pick any other colour in settings.
+      version: 1,
+      migrate: (saved, fromVersion) =>
+        fromVersion < 1 && typeof saved === 'object' && saved !== null ? { ...saved, colorTheme: DEFAULT_COLOR_THEME } : saved,
+    },
   ),
 );
