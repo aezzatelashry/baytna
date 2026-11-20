@@ -4,6 +4,7 @@ import { Linking, View } from 'react-native';
 import { Button, Chip, IconButton, Tile, Txt, type IconName } from '@/components/kit';
 import { RowDir, Rule, Spacing, themed } from '@/constants/theme';
 import { formatSar } from '@/domain/budget';
+import { roundTripFromHere } from '@/domain/nearby-shops';
 import { DEFAULT_RADIUS_KM, directionsUrl, type NearbyPlace } from '@/domain/places';
 import { judgeTrip } from '@/domain/trip';
 import { useStore } from '@/store/store';
@@ -24,7 +25,7 @@ function openLine(place: NearbyPlace): string {
   return place.openNow === null ? 'المواعيد مش معروفة' : place.openNow ? 'فاتح دلوقتي' : 'قافل دلوقتي';
 }
 
-/** "Search around me": shops near the phone, how far each is in traffic, and whether it is open. */
+/** "Search around me": the chains near the phone, how far each is, and what the round trip costs. */
 export function NearbyPlaces() {
   const car = useStore((state) => state.car);
   const styles = useStyles();
@@ -36,7 +37,7 @@ export function NearbyPlaces() {
     return (
       <Tile>
         <Txt kind="title">دوّر حواليا</Txt>
-        <Txt>البحث عن الأماكن القريبة بيشتغل من خادم البيت وخرائط جوجل. هيتفعّل لما يتضاف مفتاح Supabase ومفتاح خرائط جوجل.</Txt>
+        <Txt>البحث عن الأماكن القريبة بيشتغل من خادم البيت. هيتفعّل لما يتضاف مفتاح Supabase.</Txt>
       </Tile>
     );
   }
@@ -57,9 +58,11 @@ export function NearbyPlaces() {
   const tripLine = (place: NearbyPlace): string => {
     if (place.km === null) return 'المسافة مش معروفة';
     const minutes = place.minutes === null ? '' : `، ${place.minutes} دقيقة بالزحمة`;
-    if (car === null) return `${formatSar(place.km)} كم${minutes}`;
-    const trip = judgeTrip({ saving: 0, extraKm: place.km * 2, extraMinutes: (place.minutes ?? 0) * 2 }, car);
-    return `${formatSar(place.km)} كم${minutes}. المشوار رايح جاي بيكلّف ${formatSar(trip.fuelCost + trip.timeCost)} ريال`;
+    if (car === null) return `${formatSar(place.km)} كم بخط مستقيم${minutes}`;
+    // The straight line is lengthened to a road before the fuel and time are counted.
+    const round = roundTripFromHere(place);
+    const trip = judgeTrip({ saving: 0, extraKm: round.km ?? 0, extraMinutes: round.minutes ?? 0 }, car);
+    return `${formatSar(place.km)} كم بخط مستقيم${minutes}. المشوار رايح جاي بيكلّف حوالي ${formatSar(trip.fuelCost + trip.timeCost)} ريال`;
   };
 
   return (

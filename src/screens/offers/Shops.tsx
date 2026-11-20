@@ -5,10 +5,16 @@ import { Button, Chip, Field, IconButton, Sheet, Tile, Txt, type IconName } from
 import { showToast } from '@/components/toast';
 import { RowDir, Rule, Spacing, themed } from '@/constants/theme';
 import { formatSar, parsePrice } from '@/domain/budget';
+import { shopDraftsFromPlaces } from '@/domain/nearby-shops';
+import { DEFAULT_RADIUS_KM } from '@/domain/places';
 import { bestShop, quoteShops, type Shop, type ShopQuote } from '@/domain/shops';
 import { useStore } from '@/store/store';
+import { currentPosition } from '@/sync/location';
+import { findPlaces, isSyncConfigured } from '@/sync/sync';
 
 const DELETE_ICON: IconName = { ios: 'trash', android: 'delete', web: 'delete' };
+/** The places function turns this into a search for each of the seven chains by name. */
+const NEARBY_QUERY = 'سوبر ماركت';
 
 type ShopsProps = {
   /** Names of this week's items that are still to buy. */
@@ -30,11 +36,38 @@ export function Shops({ items }: ShopsProps) {
   const setActiveShop = useStore((state) => state.setActiveShop);
   const removeShop = useStore((state) => state.removeShop);
   const restoreShop = useStore((state) => state.restoreShop);
+  const addShop = useStore((state) => state.addShop);
   const styles = useStyles();
   const [isAdding, setIsAdding] = useState(false);
+  const [isFinding, setIsFinding] = useState(false);
 
   const quotes = quoteShops(items, shops, shopPrices, car);
   const best = items.length > 0 ? bestShop(quotes) : null;
+
+  /** Finds the chains near the phone and adds the ones the family does not have yet, drive worked out. */
+  const handleAddNearby = async (): Promise<void> => {
+    setIsFinding(true);
+    try {
+      const origin = await currentPosition();
+      const places = await findPlaces(origin, DEFAULT_RADIUS_KM, NEARBY_QUERY);
+      const drafts = shopDraftsFromPlaces(
+        places,
+        shops.map((shop) => shop.name),
+      );
+      for (const draft of drafts) addShop(draft);
+      showToast(
+        drafts.length > 0
+          ? `اتضاف ${drafts.length} متجر قريب منك، والمشوار اتحسب لوحده`
+          : places.length > 0
+            ? 'كل المتاجر القريبة عندك بالفعل'
+            : 'ما لقيناش متاجر قريبة منك',
+      );
+    } catch (caught: unknown) {
+      showToast(caught instanceof Error ? caught.message : 'حصل خطأ غير متوقع');
+    } finally {
+      setIsFinding(false);
+    }
+  };
 
   const handleRemove = (shop: Shop): void => {
     removeShop(shop.id);
@@ -75,6 +108,13 @@ export function Shops({ items }: ShopsProps) {
       ))}
       {shops.length > 0 && car === null && (
         <Txt kind="label">اكتب سعر البنزين واستهلاك العربية في حاسبة المشوار، عشان تكلفة المشوار تدخل في المقارنة.</Txt>
+      )}
+      {isSyncConfigured() && (
+        <Button
+          label={isFinding ? 'بيدوّر…' : 'أضف المتاجر القريبة مني'}
+          disabled={isFinding}
+          onPress={() => void handleAddNearby()}
+        />
       )}
       <Button label="أضف متجر" onPress={() => setIsAdding(true)} />
       <NewShopSheet isOpen={isAdding} onClose={() => setIsAdding(false)} />

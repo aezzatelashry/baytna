@@ -101,7 +101,7 @@ export async function readFlyer(image: string, mediaType: string, today: string)
   return parseFlyer(await invokeAi('flyer', { image, mediaType, today }));
 }
 
-/** Grocery shops around a point, with the drive to each. Runs on the server with the Google key. */
+/** Grocery chains around a point, with the straight-line distance to each. Runs on the server, on OpenStreetMap data. */
 export async function findPlaces(
   origin: { readonly lat: number; readonly lng: number },
   radiusKm: number,
