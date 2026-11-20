@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import { useState } from 'react';
 import { View } from 'react-native';
 
 import { BudgetRing } from '@/components/BudgetRing';
@@ -16,6 +17,7 @@ import { currentWeekStart, findMeal, useStore } from '@/store/store';
 
 import { FreshTile } from './list/FreshTile';
 import { RunningLowTile } from './list/RunningLowTile';
+import { BadgesTile } from './today/BadgesTile';
 import { MonthReportTile } from './today/MonthReportTile';
 import { WeekReportTile } from './today/WeekReportTile';
 
@@ -55,6 +57,7 @@ export function BudgetScreen({ onOpenSettings, onOpenList, onOpenMeals }: Budget
   const mealPhotos = useStore((state) => state.mealPhotos);
   const pantry = summarizePantry(useStore((state) => state.staples));
   const styles = useStyles();
+  const [isMoreOpen, setIsMoreOpen] = useState(false);
 
   const today = toDateKey(new Date());
   const allWeekItems = items.filter((item) => item.weekStart === currentWeekStart(weekStartsOn) && !item.deleted);
@@ -107,6 +110,72 @@ export function BudgetScreen({ onOpenSettings, onOpenList, onOpenMeals }: Budget
         )}
       </Tile>
 
+      <Tile>
+        <Txt kind="title">أكل النهارده</Txt>
+        {hasMeals ? (
+          <>
+            {todayMeals.map(({ slot, name, mealId }) => (
+              <Row key={slot}>
+                {mealId !== undefined && mealPhotos[mealId] !== undefined && (
+                  <Image source={{ uri: mealPhotos[mealId] }} accessibilityLabel={`صورة ${name ?? ''}`} contentFit="cover" style={styles.mealThumb} />
+                )}
+                <Txt kind="label">{SLOT_LABELS[slot]}</Txt>
+                <Txt kind="strong" style={styles.grow}>
+                  {name ?? 'لسه ما اتحددش'}
+                </Txt>
+                {name !== undefined && mealId !== undefined && mealId !== LEFTOVERS_ID && (
+                  <>
+                    <IconButton
+                      icon={LIKE_ICON}
+                      label={`${name} عجبتنا`}
+                      selected={ratings[mealId] === 'liked'}
+                      onPress={() => rateMeal(mealId, 'liked')}
+                    />
+                    <IconButton
+                      icon={DISLIKE_ICON}
+                      label={`${name} ما عجبتناش`}
+                      selected={ratings[mealId] === 'disliked'}
+                      onPress={() => rateMeal(mealId, 'disliked')}
+                    />
+                  </>
+                )}
+              </Row>
+            ))}
+            <Txt kind="label">قيّم بعد الأكل: اللي عجبكم ييجي أكتر في الخطة الجاية، واللي ما عجبكمش ييجي في الآخر.</Txt>
+          </>
+        ) : (
+          <>
+            <Txt>لسه مفيش خطة للأسبوع ده.</Txt>
+            <Button kind="primary" label="اعمل خطة الأسبوع" onPress={onOpenMeals} />
+          </>
+        )}
+      </Tile>
+
+      <Tile>
+        <Txt kind="title">ناقص تشتريه</Txt>
+        <Txt>{toBuy.length === 0 ? 'القائمة خلصت.' : `${toBuy.length} صنف لسه في القائمة.`}</Txt>
+        {matches.map(({ item, offer }) => (
+          <Row key={offer.id}>
+            <View style={styles.grow}>
+              <Txt kind="strong">{item}</Txt>
+              <Txt kind="label">أحسن عرض محفوظ: {offer.store}</Txt>
+            </View>
+            <View style={styles.priceChip}>
+              <Txt kind="strong" style={styles.priceText}>
+                {formatSar(offer.price)} ريال
+              </Txt>
+            </View>
+          </Row>
+        ))}
+        <Button label="افتح القائمة" onPress={onOpenList} />
+      </Tile>
+
+      <BadgesTile />
+
+      <Button label={isMoreOpen ? 'اخفي التفاصيل' : 'تفاصيل أكتر'} onPress={() => setIsMoreOpen(!isMoreOpen)} />
+
+      {isMoreOpen && (
+        <>
       {pantry.weekly > 0 && (
         <Tile>
           <Txt kind="title">المخزن الطويل</Txt>
@@ -170,66 +239,8 @@ export function BudgetScreen({ onOpenSettings, onOpenList, onOpenMeals }: Budget
 
       <WeekReportTile />
       <MonthReportTile />
-
-      <Tile>
-        <Txt kind="title">أكل النهارده</Txt>
-        {hasMeals ? (
-          <>
-            {todayMeals.map(({ slot, name, mealId }) => (
-              <Row key={slot}>
-                {mealId !== undefined && mealPhotos[mealId] !== undefined && (
-                  <Image source={{ uri: mealPhotos[mealId] }} accessibilityLabel={`صورة ${name ?? ''}`} contentFit="cover" style={styles.mealThumb} />
-                )}
-                <Txt kind="label">{SLOT_LABELS[slot]}</Txt>
-                <Txt kind="strong" style={styles.grow}>
-                  {name ?? 'لسه ما اتحددش'}
-                </Txt>
-                {name !== undefined && mealId !== undefined && mealId !== LEFTOVERS_ID && (
-                  <>
-                    <IconButton
-                      icon={LIKE_ICON}
-                      label={`${name} عجبتنا`}
-                      selected={ratings[mealId] === 'liked'}
-                      onPress={() => rateMeal(mealId, 'liked')}
-                    />
-                    <IconButton
-                      icon={DISLIKE_ICON}
-                      label={`${name} ما عجبتناش`}
-                      selected={ratings[mealId] === 'disliked'}
-                      onPress={() => rateMeal(mealId, 'disliked')}
-                    />
-                  </>
-                )}
-              </Row>
-            ))}
-            <Txt kind="label">قيّم بعد الأكل: اللي عجبكم ييجي أكتر في الخطة الجاية، واللي ما عجبكمش ييجي في الآخر.</Txt>
-          </>
-        ) : (
-          <>
-            <Txt>لسه مفيش خطة للأسبوع ده.</Txt>
-            <Button kind="primary" label="اعمل خطة الأسبوع" onPress={onOpenMeals} />
-          </>
-        )}
-      </Tile>
-
-      <Tile>
-        <Txt kind="title">ناقص تشتريه</Txt>
-        <Txt>{toBuy.length === 0 ? 'القائمة خلصت.' : `${toBuy.length} صنف لسه في القائمة.`}</Txt>
-        {matches.map(({ item, offer }) => (
-          <Row key={offer.id}>
-            <View style={styles.grow}>
-              <Txt kind="strong">{item}</Txt>
-              <Txt kind="label">أحسن عرض محفوظ: {offer.store}</Txt>
-            </View>
-            <View style={styles.priceChip}>
-              <Txt kind="strong" style={styles.priceText}>
-                {formatSar(offer.price)} ريال
-              </Txt>
-            </View>
-          </Row>
-        ))}
-        <Button label="افتح القائمة" onPress={onOpenList} />
-      </Tile>
+        </>
+      )}
     </View>
   );
 }
