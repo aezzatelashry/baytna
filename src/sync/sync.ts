@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 import { parseAssistantReply, type AssistantReply } from '@/domain/assistant';
+import type { ReadyFeedback } from '@/domain/feedback';
 import { parseFlyer, type FlyerReading } from '@/domain/flyer';
 import { parseFoundOffers, type FoundOffer } from '@/domain/offers';
 import type { OrderEvent } from '@/domain/orders';
@@ -108,6 +109,22 @@ export async function findPlaces(
   query: string,
 ): Promise<NearbyPlace[]> {
   return parsePlaces(await invokeAi('places', { origin, radiusKm, query }));
+}
+
+/** Sends a note from the family. The database allows ten a day from one phone. */
+export async function sendFeedback(note: ReadyFeedback, appVersion: string): Promise<void> {
+  const supabase = getClient();
+  await ensureSession(supabase);
+  const { error } = await supabase
+    .from('feedback')
+    .insert({ kind: note.kind, message: note.message, app_version: appVersion });
+  if (!error) return;
+  // 42501 is the row-level-security refusal, which here means the day's ten notes are used up.
+  throw new Error(
+    error.code === '42501'
+      ? 'وصلت للحد اليومي (10 رسائل). جرّب بكرة.'
+      : 'الرسالة ما اتبعتتش. اتأكد من النت وجرّب تاني.',
+  );
 }
 
 export interface AssistantTurn {

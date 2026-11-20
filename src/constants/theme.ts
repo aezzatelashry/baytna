@@ -275,6 +275,9 @@ export const Radius = { card: 24, control: 14, sheet: 28, pill: 999 } as const;
 
 export const Rule = { hair: 1, bar: 2, ring: 3 } as const;
 
+/** A QR code must be dark on light in both light and dark mode, or cameras cannot read it. */
+export const QrColors = { dark: '#000000', light: '#FFFFFF' } as const;
+
 export const Spacing = { half: 2, one: 4, two: 8, three: 16, four: 24, five: 32, six: 64 } as const;
 
 export const MIN_TOUCH = 48;

@@ -11,6 +11,7 @@ import { useStore } from '@/store/store';
 import { DictionaryBlock } from '@/screens/settings/DictionaryBlock';
 import { LockBlock } from '@/screens/settings/LockBlock';
 import { RemindersBlock } from '@/screens/settings/RemindersBlock';
+import { SupportBlock } from '@/screens/settings/SupportBlock';
 import { SyncBlock } from '@/screens/settings/SyncBlock';
 
 const DIET_TAGS = Object.keys(DIET_TAG_LABELS) as DietTag[];
@@ -142,6 +143,7 @@ export function SettingsScreen({ syncError, onBack }: SettingsScreenProps) {
       )}
 
       <SyncBlock syncError={syncError} />
+      <SupportBlock />
     </View>
   );
 }

@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 
+import { QrCode } from '@/components/QrCode';
 import { Button, Field, IconButton, Txt, type IconName } from '@/components/kit';
 import { showToast } from '@/components/toast';
-import { RowDir, Rule, Spacing, themed } from '@/constants/theme';
+import { Radius, RowDir, Rule, Spacing, themed } from '@/constants/theme';
+import { familyQrPayload } from '@/domain/family-qr';
 import { useStore, type HouseholdLink } from '@/store/store';
 import { isGoogleConfigured, signInWithGoogle } from '@/sync/google-auth';
+import { QrJoin } from './QrJoin';
 import {
   approveMember,
   createHousehold,
@@ -24,6 +27,7 @@ const APPROVE_ICON: IconName = { ios: 'checkmark', android: 'check', web: 'check
 const REMOVE_ICON: IconName = { ios: 'xmark', android: 'close', web: 'close' };
 const REFRESH_ICON: IconName = { ios: 'arrow.clockwise', android: 'refresh', web: 'refresh' };
 const OWNER_ICON: IconName = { ios: 'key.fill', android: 'key', web: 'key' };
+const QR_SIZE = 180;
 
 type SyncBlockProps = {
   syncError: string;
@@ -116,6 +120,10 @@ export function SyncBlock({ syncError }: SyncBlockProps) {
         <>
           <Txt>كود البيت، اكتبه على الموبايل التاني:</Txt>
           <Txt kind="head">{household.code}</Txt>
+          <View style={styles.qr}>
+            <QrCode value={familyQrPayload(household.code)} size={QR_SIZE} />
+          </View>
+          <Txt kind="label">أو خلّي الموبايل التاني يمسح الـ QR ده. صاحب البيت لسه هو اللي بيوافق.</Txt>
           <People household={household} />
           <Button label="افصل الموبايل ده" onPress={() => setHousehold(null)} />
         </>
@@ -141,6 +149,7 @@ export function SyncBlock({ syncError }: SyncBlockProps) {
               onPress={() => void link(() => joinHousehold(code, myName))}
             />
           </View>
+          <QrJoin onCode={(scanned) => void link(() => joinHousehold(scanned, myName))} />
           <Txt kind="label">صاحب البيت هو اللي بيوافق على أي موبايل جديد.</Txt>
         </>
       )}
@@ -271,6 +280,7 @@ function People({ household }: PeopleProps) {
 const useStyles = themed((c) => ({
   block: { gap: Spacing.three },
   inline: { flexDirection: RowDir, gap: Spacing.two, alignItems: 'flex-end' },
+  qr: { alignSelf: 'center', padding: Spacing.two, borderRadius: Radius.control, overflow: 'hidden' },
   people: { gap: Spacing.one },
   confirm: { gap: Spacing.two, paddingVertical: Spacing.two },
   row: { flexDirection: RowDir, alignItems: 'center', gap: Spacing.two },
