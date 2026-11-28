@@ -1,5 +1,6 @@
 import { Linking, Share, View } from 'react-native';
 
+import { showToast } from '@/components/toast';
 import { Button, IconButton, Txt, type IconName } from '@/components/kit';
 import { Radius, RowDir, Spacing, themed } from '@/constants/theme';
 import { formatSar } from '@/domain/budget';
@@ -71,7 +72,7 @@ export function OfferCard({ offer, onSave, onDelete }: OfferCardProps) {
           {details(offer)}
         </Txt>
         {sourceUrl !== null && (
-          <IconButton icon={SOURCE_ICON} label="افتح المصدر" onPress={() => void Linking.openURL(sourceUrl)} />
+          <IconButton icon={SOURCE_ICON} label="افتح المصدر" onPress={() => void Linking.openURL(sourceUrl).catch(() => showToast('الرابط ما اتفتحش'))} />
         )}
         <IconButton icon={SHARE_ICON} label={`شارك عرض ${offer.name}`} onPress={handleShare} />
         {onDelete && <IconButton icon={DELETE_ICON} label={`احذف عرض ${offer.name}`} tone="danger" onPress={onDelete} />}

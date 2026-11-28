@@ -8,7 +8,7 @@
  */
 import Anthropic from 'npm:@anthropic-ai/sdk';
 
-import { json, requiredEnv, serve, signedInClient, withinDailyLimit } from '../_shared/http.ts';
+import { json, requiredEnv, serve, signedInClient, aiCallRefusal } from '../_shared/http.ts';
 import { runSearch } from '../_shared/offer-search.ts';
 import { keepSourcedOffers } from '../price-search/offers.ts';
 
@@ -24,7 +24,8 @@ async function handle(request: Request): Promise<Response> {
   const query = typeof raw === 'string' ? raw.trim() : '';
   if (query.length < MIN_QUERY || query.length > MAX_QUERY) return json({ error: 'invalid_query' }, 400);
 
-  if (!(await withinDailyLimit(supabase))) return json({ error: 'daily_limit' }, 429);
+  const refusal = await aiCallRefusal(supabase);
+  if (refusal) return refusal;
 
   const anthropic = new Anthropic({ apiKey: requiredEnv('ANTHROPIC_API_KEY') });
   const { reported, seenUrls } = await runSearch(anthropic, query);

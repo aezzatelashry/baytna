@@ -236,7 +236,7 @@ export function Sheet({ isOpen, onClose, title, children }: SheetProps) {
   const styles = useStyles();
   return (
     <Modal visible={isOpen} transparent animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView style={styles.scrim} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={styles.scrim} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="اقفل"

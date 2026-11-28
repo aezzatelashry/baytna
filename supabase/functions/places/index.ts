@@ -6,7 +6,7 @@
  *
  * Deploy: supabase functions deploy places
  */
-import { json, serve, signedInClient, withinDailyLimit } from '../_shared/http.ts';
+import { json, serve, signedInClient } from '../_shared/http.ts';
 
 const PHOTON_URL = 'https://photon.komoot.io/api/';
 const USER_AGENT = 'baytna-family-app/1.0 (private family shopping list)';
@@ -187,7 +187,7 @@ async function handle(request: Request): Promise<Response> {
   if (!input) return json({ error: 'invalid_place_query' }, 400);
 
   // The caller's position is used for this request only; it is never written anywhere.
-  if (!(await withinDailyLimit(supabase))) return json({ error: 'daily_limit' }, 429);
+  // Place search is a free map lookup, so it no longer spends the paid AI daily cap.
 
   return json({ places: await searchPlaces(input) });
 }

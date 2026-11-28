@@ -13,7 +13,7 @@
     "android": {
       "package": "com.baytna.app",
       "adaptiveIcon": {
-        "backgroundColor": "#3A22B8",
+        "backgroundColor": "#1E6B45",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -29,12 +29,18 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#3A22B8",
+          "backgroundColor": "#1E6B45",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
       ],
-      "expo-speech-recognition",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "بيتنا بيسمع صوتك عشان تضيف الأصناف بالكلام.",
+          "speechRecognitionPermission": "بيتنا بيحوّل كلامك لنص عشان يضيف الأصناف."
+        }
+      ],
       [
         "expo-image-picker",
         {
@@ -50,6 +56,18 @@
         {
           "cameraPermission": "بيتنا بيستخدم الكاميرا عشان تمسحوا باركود الصنف.",
           "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "بيتنا بيستخدم موقعك عشان يوريك المحلات القريبة منك."
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "بيتنا بيستخدم بصمة الوش عشان يقفل التطبيق."
         }
       ]
     ],

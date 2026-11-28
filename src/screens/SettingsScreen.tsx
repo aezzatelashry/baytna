@@ -53,6 +53,8 @@ export function SettingsScreen({ syncError, onBack }: SettingsScreenProps) {
   const setColorTheme = useStore((state) => state.setColorTheme);
 
   const [budgetText, setBudgetText] = useState(formatSar(budget));
+  const [fruitText, setFruitText] = useState(fruitBudget > 0 ? formatSar(fruitBudget) : '');
+  const [nameText, setNameText] = useState(myName);
   const [memberName, setMemberName] = useState('');
   const [isAddingMember, setIsAddingMember] = useState(false);
 
@@ -78,14 +80,22 @@ export function SettingsScreen({ syncError, onBack }: SettingsScreenProps) {
       </View>
 
       <Tile>
-        <Field label="ميزانية الأسبوع بالريال" value={budgetText} onChangeText={setBudgetText} onEndEditing={handleBudget} keyboardType="decimal-pad" />
+        <Field label="ميزانية الأسبوع بالريال" value={budgetText} onChangeText={setBudgetText} onBlur={handleBudget} onSubmitEditing={handleBudget} keyboardType="decimal-pad" />
         <Field
           label="ميزانية الفاكهة في الأسبوع (اختياري)"
-          defaultValue={fruitBudget > 0 ? formatSar(fruitBudget) : ''}
-          onEndEditing={(event) => setFruitBudget(parsePrice(event.nativeEvent.text) ?? 0)}
+          value={fruitText}
+          onChangeText={setFruitText}
+          onBlur={() => setFruitBudget(parsePrice(fruitText) ?? 0)}
+          onSubmitEditing={() => setFruitBudget(parsePrice(fruitText) ?? 0)}
           keyboardType="decimal-pad"
         />
-        <Field label="اسمك، بيظهر جنب اللي بتضيفه" defaultValue={myName} onEndEditing={(event) => setMyName(event.nativeEvent.text)} />
+        <Field
+          label="اسمك، بيظهر جنب اللي بتضيفه"
+          value={nameText}
+          onChangeText={setNameText}
+          onBlur={() => setMyName(nameText)}
+          onSubmitEditing={() => setMyName(nameText)}
+        />
       </Tile>
 
       <View style={styles.block}>

@@ -72,6 +72,7 @@ export async function signOut(): Promise<void> {
 
 const AI_ERRORS: Record<string, string> = {
   daily_limit: 'وصلت لحد الاستخدام اليومي. جرّب بكرة.',
+  members_only: 'المساعد لأفراد البيت بس. ادخل بحساب جوجل وانضم لبيتكم من الإعدادات.',
   invalid_query: 'اكتب اسم الصنف من حرفين لـ 80 حرف.',
   invalid_message: 'الرسالة فاضية أو طويلة قوي.',
   invalid_place_query: 'اكتب نوع المكان اللي بتدوّر عليه.',
@@ -173,6 +174,7 @@ export async function createHousehold(myName: string): Promise<HouseholdLink> {
   const { data, error } = await supabase.rpc('create_household');
   if (error) throw familyError(error.message);
   const row = Array.isArray(data) ? data[0] : data;
+  if (!row?.id) throw new Error('تعذّر إنشاء البيت. جرّب تاني.');
   const id = String(row.id);
   await sendMyName(supabase, id, myName);
   return { id, code: String(row.code), status: 'member', isOwner: true };
@@ -215,6 +217,8 @@ export async function membershipOf(householdId: string): Promise<Membership> {
   if (!mine.data || mine.data.removed_at !== null) return { status: 'none', isOwner: false };
   // Only a member can read the household row, so someone still waiting simply gets nothing here.
   const home = await supabase.from('households').select('owner_id').eq('id', householdId).maybeSingle();
+  // Without this, a network blip reported the owner as a plain member and the owner's controls vanished.
+  if (home.error) throw new Error('تعذّر الوصول للبيت. اتأكد من النت.');
   return {
     status: mine.data.status === 'member' ? 'member' : 'pending',
     isOwner: home.data?.owner_id === userId,
@@ -323,13 +327,28 @@ function latestServerStamp(rows: readonly { server_updated_at?: string }[], fall
 }
 
 let running: Promise<void> | null = null;
+/** Set when a sync is asked for while one is already running, so a change that lands mid-run is not missed. */
+let rerun = false;
 
 /** Pushes local changes, then pulls what the other phone changed. Safe to call often. */
 export function syncNow(): Promise<void> {
-  running ??= runSync().finally(() => {
+  if (running) {
+    rerun = true;
+    return running;
+  }
+  running = runSync().finally(() => {
     running = null;
+    if (rerun) {
+      rerun = false;
+      void syncNow().catch(() => undefined);
+    }
   });
   return running;
+}
+
+/** True while the phone is still linked to the household this run started with. */
+function stillIn(householdId: string): boolean {
+  return useStore.getState().household?.id === householdId;
 }
 
 async function runSync(): Promise<void> {
@@ -350,9 +369,12 @@ async function runSync(): Promise<void> {
     state.setHouseholdStatus('member', membership.isOwner);
   }
 
+  // Read the stamp and the rows together, after the awaits above, so an edit made while they ran
+  // is either in this push or newer than the stamp, never marked pushed without being sent.
   const pushStamp = new Date().toISOString();
-  const dirtyItems = state.items.filter((item) => item.updatedAt > state.lastPushedAt);
-  const dirtyPlan = state.plan.filter((entry) => entry.updatedAt > state.lastPushedAt);
+  const fresh = useStore.getState();
+  const dirtyItems = fresh.items.filter((item) => item.updatedAt > fresh.lastPushedAt);
+  const dirtyPlan = fresh.plan.filter((entry) => entry.updatedAt > fresh.lastPushedAt);
   if (dirtyItems.length > 0) {
     const { error } = await supabase.from('list_items').upsert(dirtyItems.map((item) => itemToRow(item, householdId)));
     if (error) throw new Error(error.message);
@@ -361,9 +383,10 @@ async function runSync(): Promise<void> {
     const { error } = await supabase.from('plan_entries').upsert(dirtyPlan.map((entry) => planToRow(entry, householdId)));
     if (error) throw new Error(error.message);
   }
+  if (!stillIn(householdId)) return;
   state.markPushed(pushStamp);
 
-  const since = state.lastPulledAt || '1970-01-01T00:00:00Z';
+  const since = fresh.lastPulledAt || '1970-01-01T00:00:00Z';
   const [items, plan] = await Promise.all([
     supabase.from('list_items').select('*').eq('household_id', householdId).gt('server_updated_at', since),
     supabase.from('plan_entries').select('*').eq('household_id', householdId).gt('server_updated_at', since),
@@ -374,12 +397,16 @@ async function runSync(): Promise<void> {
   const itemRows = items.data as ItemRow[];
   const planRows = plan.data as PlanRow[];
   const pulledAt = latestServerStamp([...itemRows, ...planRows], since);
+  if (!stillIn(householdId)) return;
   useStore.getState().mergeRemote(itemRows.map(rowToItem), planRows.map(rowToPlan), pulledAt);
 
   await syncOffers(supabase, householdId);
+  if (!stillIn(householdId)) return;
   await syncOrders(supabase, householdId);
+  if (!stillIn(householdId)) return;
   // Dishes go before photos, so a dish's photo always finds its dish.
   await syncMeals(supabase, householdId);
+  if (!stillIn(householdId)) return;
 
   // The list is already in step; a photo that fails to move is reported without undoing that.
   try {

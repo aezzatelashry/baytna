@@ -178,7 +178,7 @@ export function BudgetScreen({ onOpenSettings, onOpenList, onOpenMeals }: Budget
         count={`${toBuy.length}`}
         subtitle={toBuy.length === 0 ? 'القائمة خلصت.' : `${toBuy.length} صنف لسه في القائمة.`}>
         {matches.map(({ item, offer }) => (
-          <Row key={offer.id}>
+          <Row key={`${item}-${offer.id}`}>
             <View style={styles.grow}>
               <Txt kind="strong">{item}</Txt>
               <Txt kind="label">أحسن عرض محفوظ: {offer.store}</Txt>

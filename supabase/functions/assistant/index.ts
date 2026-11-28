@@ -8,7 +8,7 @@
  */
 import Anthropic from 'npm:@anthropic-ai/sdk';
 
-import { json, requiredEnv, serve, signedInClient, withinDailyLimit } from '../_shared/http.ts';
+import { json, requiredEnv, serve, signedInClient, aiCallRefusal } from '../_shared/http.ts';
 
 const MODEL = 'claude-opus-5-5';
 const MAX_SEARCHES = 3;
@@ -163,7 +163,8 @@ async function handle(request: Request): Promise<Response> {
   const input = readInput(await request.json().catch(() => null));
   if (!input) return json({ error: 'invalid_message' }, 400);
 
-  if (!(await withinDailyLimit(supabase))) return json({ error: 'daily_limit' }, 429);
+  const refusal = await aiCallRefusal(supabase);
+  if (refusal) return refusal;
 
   const anthropic = new Anthropic({ apiKey: requiredEnv('ANTHROPIC_API_KEY') });
   return json(await runTurn(anthropic, input));

@@ -20,6 +20,7 @@ import {
   type MealStyle,
   type Protein,
 } from '@/domain/types';
+import { parsePrice } from '@/domain/budget';
 import { useStore } from '@/store/store';
 
 const DIET_TAGS = Object.keys(DIET_TAG_LABELS) as DietTag[];
@@ -70,7 +71,7 @@ export function NewMealSheet({ isOpen, onClose, editing }: NewMealSheetProps) {
   };
   const handleSave = (): void => {
     if (!canSave) return;
-    const time = Number.parseInt(minutes, 10);
+    const time = Math.round(parsePrice(minutes) ?? 0);
     const meal = {
       name,
       slots,

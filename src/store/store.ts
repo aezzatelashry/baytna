@@ -27,6 +27,8 @@ import { applyFamilyWords } from '@/data/catalog';
 import type { FamilyWord } from '@/domain/catalog';
 import { isActive, offersFromElsewhere } from '@/domain/offers';
 import { mergeRemote, type RemoteChange, type Stamps } from '@/domain/stamped-sync';
+import { mergeRows } from '@/domain/merge-rows';
+import { rowsForNewHousehold } from '@/domain/household-switch';
 import { EMPTY_FUND, fillFund, spendFromFund, type Fund, type FundKind } from '@/domain/funds';
 import type { WasteEntry } from '@/domain/thrift';
 import { isUrgentWhenAdded, nextStatus, ROLES, type OrderEvent, type OrderStatus, type Role } from '@/domain/orders';
@@ -216,6 +218,8 @@ interface State {
   /** Each week's sweet, as a dessert id keyed by the week's first day. */
   readonly weekSweets: Readonly<Record<string, string>>;
   readonly household: HouseholdLink | null;
+  /** The household this phone's list, plan and offers were last shared with. Null if never shared. */
+  readonly rowsHouseholdId: string | null;
   readonly lastPushedAt: string;
   readonly lastPulledAt: string;
 }
@@ -369,15 +373,7 @@ function patchRow<T extends SyncedRow>(rows: readonly T[], id: string, patch: Pa
   return rows.map((row) => (row.id === id ? { ...row, ...patch, updatedAt: now() } : row));
 }
 
-/** Last write wins per row id. */
-export function mergeRows<T extends SyncedRow>(local: readonly T[], remote: readonly T[]): T[] {
-  const byId = new Map(local.map((row) => [row.id, row]));
-  for (const row of remote) {
-    const mine = byId.get(row.id);
-    if (!mine || row.updatedAt > mine.updatedAt) byId.set(row.id, row);
-  }
-  return [...byId.values()];
-}
+export { mergeRows } from '@/domain/merge-rows';
 
 export const useStore = create<Store>()(
   persist(
@@ -441,6 +437,7 @@ export const useStore = create<Store>()(
       ratings: {},
       weekSweets: {},
       household: null,
+      rowsHouseholdId: null,
       lastPushedAt: '',
       lastPulledAt: '',
 
@@ -857,7 +854,12 @@ export const useStore = create<Store>()(
         }),
 
       setHousehold: (household) =>
-        set({
+        set((state) => ({
+          // Moving to a different household: re-key the shared rows so they can be pushed there.
+          ...(household !== null && state.rowsHouseholdId !== null && state.rowsHouseholdId !== household.id
+            ? rowsForNewHousehold({ items: state.items, plan: state.plan, offers: state.offers }, () => Crypto.randomUUID(), now())
+            : {}),
+          rowsHouseholdId: household?.id ?? state.rowsHouseholdId,
           household,
           lastPushedAt: '',
           lastPulledAt: '',
@@ -868,7 +870,7 @@ export const useStore = create<Store>()(
           profilePushed: '',
           mealsPushedAt: '',
           mealsPulledAt: '',
-        }),
+        })),
       setHouseholdStatus: (status, isOwner) =>
         set((state) => (state.household ? { household: { ...state.household, status, isOwner } } : state)),
       mergeRemote: (items, plan, pulledAt) =>
@@ -884,9 +886,18 @@ export const useStore = create<Store>()(
       storage: createJSONStorage(() => AsyncStorage),
       // Version 1 is the calm green redesign: phones that saved an older look switch to it once,
       // and can pick any other colour in settings.
-      version: 1,
-      migrate: (saved, fromVersion) =>
-        fromVersion < 1 && typeof saved === 'object' && saved !== null ? { ...saved, colorTheme: DEFAULT_COLOR_THEME } : saved,
+      // Version 2 remembers which household the shared rows belong to, for phones already linked.
+      version: 2,
+      migrate: (saved, fromVersion) => {
+        if (typeof saved !== 'object' || saved === null) return saved;
+        let next = saved as Record<string, unknown>;
+        if (fromVersion < 1) next = { ...next, colorTheme: DEFAULT_COLOR_THEME };
+        if (fromVersion < 2) {
+          const household = next.household as { id?: unknown } | null | undefined;
+          next = { ...next, rowsHouseholdId: typeof household?.id === 'string' ? household.id : null };
+        }
+        return next;
+      },
     },
   ),
 );

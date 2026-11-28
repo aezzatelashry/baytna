@@ -78,11 +78,16 @@ export function recordPrice(book: PriceBook, name: string, price: number, date: 
 
 /** Parses what a person types into a price field. Returns null for empty or invalid input. */
 export function parsePrice(input: string): number | null {
-  const western = input
+  let western = input
     .trim()
     .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x0660))
-    .replace(/[٫,]/g, '.');
+    .replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 0x06f0))
+    .replace(/[٬\s]/g, '');
+  // A comma followed by exactly three digits is a thousands separator ("1,250"); otherwise it is
+  // the decimal point people type on many keyboards ("7,25").
+  western = /^\d{1,3}(,\d{3})+(\.\d+)?$/.test(western) ? western.replace(/,/g, '') : western.replace(/[٫,]/g, '.');
   if (western === '') return null;
+  if (!/^\d+(\.\d+)?$|^\.\d+$/.test(western)) return null;
   const value = Number(western);
   if (!Number.isFinite(value) || value < 0) return null;
   return Math.round(value * 100) / 100;

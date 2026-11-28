@@ -29,13 +29,18 @@ export async function signedInClient(request: Request): Promise<SupabaseClient |
 }
 
 /**
- * Records this AI call and says whether it is allowed. The database function checks
- * the per-user and the whole-project daily caps in one step (see price-search.sql).
+ * Says whether this AI call may run, and records it when it may. Only Google-signed members
+ * of a household may use the AI (see 2026-11-28-review-fixes.sql); the database function then checks
+ * the per-user and whole-project daily caps in one step.
+ * Returns null when allowed, or the reply to send back.
  */
-export async function withinDailyLimit(supabase: SupabaseClient): Promise<boolean> {
+export async function aiCallRefusal(supabase: SupabaseClient): Promise<Response | null> {
+  const allowed = await supabase.rpc('ai_caller_allowed');
+  if (allowed.error) throw new Error(allowed.error.message);
+  if (allowed.data !== true) return json({ error: 'members_only' }, 403);
   const { data, error } = await supabase.rpc('claim_price_search');
   if (error) throw new Error(error.message);
-  return data === true;
+  return data === true ? null : json({ error: 'daily_limit' }, 429);
 }
 
 /** Wraps a POST handler with CORS, method checks and error replies that leak no detail. */

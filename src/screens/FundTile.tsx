@@ -50,7 +50,8 @@ export function FundTile({ kind }: FundTileProps) {
         label="بتحوّش كام ريال كل أسبوع؟"
         value={weekly}
         onChangeText={setWeekly}
-        onEndEditing={handleWeekly}
+        onBlur={handleWeekly}
+        onSubmitEditing={handleWeekly}
         keyboardType="decimal-pad"
       />
       {kind === 'offers' && <Button label="صرفت من الحصّالة" onPress={() => setIsSpending(true)} />}

@@ -109,7 +109,7 @@ export function MealSheet({ date, slot, days, isOpen, onClose }: MealSheetProps)
       )}
       <View style={styles.row}>
         <Txt kind="label" style={styles.grow}>
-          {photo === undefined ? 'صوّروا الأكلة لما تطلع حلوة، وتفضل معاها.' : 'صورتكم، محفوظة على الموبايل ده بس.'}
+          {photo === undefined ? 'صوّروا الأكلة لما تطلع حلوة، وتفضل معاها.' : 'صورتكم، بتتزامن مع باقي البيت.'}
         </Txt>
         <IconButton icon={CAMERA_ICON} label={`صوّر ${meal.name}`} onPress={() => void handlePhoto('camera')} />
         <IconButton icon={GALLERY_ICON} label={`اختار صورة ${meal.name} من الاستوديو`} onPress={() => void handlePhoto('library')} />
@@ -132,7 +132,7 @@ export function MealSheet({ date, slot, days, isOpen, onClose }: MealSheetProps)
             </Txt>
             <IconButton icon={UNLINK_ICON} label="شيل الفيديو" tone="danger" onPress={() => setMealVideo(meal.id, null)} />
           </View>
-          <Button kind="primary" label="افتح في يوتيوب" onPress={() => void Linking.openURL(youtubeWatchUrl(videoId))} />
+          <Button kind="primary" label="افتح في يوتيوب" onPress={() => void Linking.openURL(youtubeWatchUrl(videoId)).catch(() => showToast('الرابط ما اتفتحش'))} />
         </View>
       )}
 

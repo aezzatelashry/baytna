@@ -56,6 +56,9 @@ function localPhotos(): LocalPhoto[] {
   return [...known.values()];
 }
 
+/** The upload itself failed (network, storage): try again next sync instead of skipping the photo. */
+class UploadFailed extends Error {}
+
 async function pushOne(supabase: SupabaseClient, householdId: string, photo: LocalPhoto, fallbackStamp: string): Promise<PhotoRow | null> {
   const name = await fileNameFor(photo.key);
   const base = { household_id: householdId, kind: photo.kind, key: photo.key, updated_at: photo.stamp ?? fallbackStamp };
@@ -63,27 +66,37 @@ async function pushOne(supabase: SupabaseClient, householdId: string, photo: Loc
 
   const extension = extensionOf(photo.uri);
   const path = `${householdId}/${photo.kind}/${name}.${extension}`;
+  let bytes: ArrayBuffer;
   try {
-    const bytes = await new File(photo.uri).arrayBuffer();
-    const { error } = await supabase.storage.from(BUCKET).upload(path, bytes, { contentType: CONTENT_TYPES[extension], upsert: true });
-    if (error) return null;
+    bytes = await new File(photo.uri).arrayBuffer();
   } catch {
     // The picture is gone from this phone (cleared storage): nothing to send, and nothing to announce.
     return null;
   }
+  const { error } = await supabase.storage.from(BUCKET).upload(path, bytes, { contentType: CONTENT_TYPES[extension], upsert: true });
+  if (error) throw new UploadFailed(error.message);
   return { ...base, path, deleted: false };
 }
 
 async function push(supabase: SupabaseClient, householdId: string, pushedAt: string, stamp: string): Promise<void> {
   const dirty = localPhotos().filter((photo) => photo.stamp === undefined || photo.stamp > pushedAt);
   const rows: PhotoRow[] = [];
+  let failed = false;
   for (const photo of dirty) {
-    const row = await pushOne(supabase, householdId, photo, stamp);
-    if (row !== null) rows.push(row);
+    try {
+      const row = await pushOne(supabase, householdId, photo, stamp);
+      if (row !== null) rows.push(row);
+    } catch (error) {
+      if (!(error instanceof UploadFailed)) throw error;
+      failed = true;
+    }
   }
-  if (rows.length === 0) return;
-  const { error } = await supabase.from('photos').upsert(rows);
-  if (error) throw new Error(error.message);
+  if (rows.length > 0) {
+    const { error } = await supabase.from('photos').upsert(rows);
+    if (error) throw new Error(error.message);
+  }
+  // Throwing keeps the push cursor where it was, so the failed photo goes up on the next sync.
+  if (failed) throw new Error('photo upload failed');
 }
 
 async function download(supabase: SupabaseClient, row: PhotoRow): Promise<string> {
@@ -96,7 +109,8 @@ async function download(supabase: SupabaseClient, row: PhotoRow): Promise<string
 }
 
 async function pull(supabase: SupabaseClient, householdId: string, since: string): Promise<string> {
-  const { data, error } = await supabase.from('photos').select('*').eq('household_id', householdId).gt('server_updated_at', since);
+  const { data, error } = await supabase.from('photos').select('*').eq('household_id', householdId).gt('server_updated_at', since)
+    .order('server_updated_at');
   if (error) throw new Error(error.message);
   const rows = (data ?? []) as PhotoRow[];
   let pulledAt = since;
@@ -106,7 +120,16 @@ async function pull(supabase: SupabaseClient, householdId: string, since: string
     const mine = useStore.getState().photoStamps[photoStampKey(row.kind, row.key)];
     // What this phone holds is as new or newer: keep it.
     if (mine === undefined || mine < stamp) {
-      const uri = row.deleted ? null : await download(supabase, row);
+      let uri: string | null = null;
+      if (!row.deleted) {
+        try {
+          uri = await download(supabase, row);
+        } catch {
+          // Keep what came in so far and stop here, so this photo is tried again next sync
+          // instead of failing every photo after it.
+          return pulledAt;
+        }
+      }
       useStore.getState().applyRemotePhoto(row.kind, row.key, uri, stamp);
     }
     if (row.server_updated_at && row.server_updated_at > pulledAt) pulledAt = row.server_updated_at;

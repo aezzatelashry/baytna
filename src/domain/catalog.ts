@@ -46,8 +46,12 @@ const DIACRITICS = /[ً-ٰٟـ]/g;
 export function arabicKey(text: string): string {
   return text
     .toLowerCase()
+    .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x0660))
+    .replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 0x06f0))
     .replace(DIACRITICS, '')
-    .replace(/[أإآ]/g, 'ا')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ؤ/g, 'و')
+    .replace(/ئ/g, 'ي')
     .replace(/ة/g, 'ه')
     .replace(/ى/g, 'ي')
     .replace(/[^\p{L}\p{N}\s]/gu, ' ')

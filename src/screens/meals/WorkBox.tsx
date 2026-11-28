@@ -281,7 +281,7 @@ function WorkBudget() {
         ))}
       </View>
       {mode === 'separate' && (
-        <Field label="مبلغ الأسبوع لأكل الشغل بالريال" value={amount} onChangeText={setAmount} onEndEditing={handleAmount} keyboardType="decimal-pad" />
+        <Field label="مبلغ الأسبوع لأكل الشغل بالريال" value={amount} onChangeText={setAmount} onBlur={handleAmount} onSubmitEditing={handleAmount} keyboardType="decimal-pad" />
       )}
       <Txt>
         مشتريات البوكس الأسبوع ده: {formatSar(priced)} ريال

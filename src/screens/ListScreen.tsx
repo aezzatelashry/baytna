@@ -166,6 +166,16 @@ function ItemRow({ item, isOpen, onToggleOpen, onDone }: ItemRowProps) {
   const swipedAt = useRef(0);
   const [paid, setPaid] = useState(item.estPrice === null ? '' : formatSar(item.estPrice));
 
+  // Each time the sheet opens it shows the item as it is now, not what was typed last time.
+  const [wasOpen, setWasOpen] = useState(isOpen);
+  if (isOpen !== wasOpen) {
+    setWasOpen(isOpen);
+    if (isOpen) {
+      setPaid(item.estPrice === null ? '' : formatSar(item.estPrice));
+      setSubstitute(item.substitute ?? '');
+    }
+  }
+
   const found = item.bought ? null : offerForItem(item.name, offers, knownPrice(priceBook, item.name), toDateKey(new Date()));
   const alternative = item.bought ? null : cheaperAlternative(priceBook, item.name, item.estPrice);
   const quantity = item.unit === '' ? '' : `${item.qty} ${item.unit}`;

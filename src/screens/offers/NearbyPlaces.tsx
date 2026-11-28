@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 
+import { showToast } from '@/components/toast';
 import { Button, Chip, IconButton, Tile, Txt, type IconName } from '@/components/kit';
 import { RowDir, Rule, Spacing, themed } from '@/constants/theme';
 import { formatSar } from '@/domain/budget';
@@ -100,7 +101,7 @@ export function NearbyPlaces() {
             <IconButton
               icon={DIRECTIONS_ICON}
               label={`وصّلني لـ ${place.name}`}
-              onPress={() => void Linking.openURL(directionsUrl(place))}
+              onPress={() => void Linking.openURL(directionsUrl(place)).catch(() => showToast('الرابط ما اتفتحش'))}
             />
           </View>
         ))}

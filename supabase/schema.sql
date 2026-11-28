@@ -53,7 +53,7 @@ create index plan_entries_pull on public.plan_entries (household_id, server_upda
 create function public.touch_server_updated_at() returns trigger
 language plpgsql set search_path = public as $$
 begin
-  new.server_updated_at := now();
+  new.server_updated_at := clock_timestamp();
   return new;
 end $$;
 

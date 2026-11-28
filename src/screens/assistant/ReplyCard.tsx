@@ -1,5 +1,6 @@
 import { Linking, View } from 'react-native';
 
+import { showToast } from '@/components/toast';
 import { Button, Txt } from '@/components/kit';
 import { Radius, RowDir, Rule, Spacing, themed } from '@/constants/theme';
 import type { AssistantAction, AssistantReply } from '@/domain/assistant';
@@ -62,7 +63,7 @@ export function ReplyCard({ reply, isApplied, onApply }: ReplyCardProps) {
             <Txt kind="strong">{video.title}</Txt>
             {video.channel !== '' && <Txt kind="label">{video.channel}</Txt>}
           </View>
-          <Button label="افتح في يوتيوب" onPress={() => void Linking.openURL(video.url)} />
+          <Button label="افتح في يوتيوب" onPress={() => void Linking.openURL(video.url).catch(() => showToast('الرابط ما اتفتحش'))} />
         </View>
       ))}
     </View>

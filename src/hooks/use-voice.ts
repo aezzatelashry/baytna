@@ -1,6 +1,6 @@
 import * as Speech from 'expo-speech';
 import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 /** Saudi Arabic is the locale Riyadh phones ship with; Egyptian speech is understood by it too. */
 const SPEECH_LOCALE = 'ar-SA';
@@ -30,6 +30,19 @@ export function useVoiceInput(onSentence: (text: string) => void): VoiceInput {
   const [isListening, setIsListening] = useState(false);
   const [partial, setPartial] = useState('');
   const [problem, setProblem] = useState('');
+
+  // Leaving the screen (switching tabs) stops the microphone and any reply still being read aloud.
+  useEffect(
+    () => () => {
+      try {
+        ExpoSpeechRecognitionModule.abort();
+      } catch {
+        // Not available on this phone; nothing is listening.
+      }
+      Speech.stop();
+    },
+    [],
+  );
 
   useSpeechRecognitionEvent('result', (event) => {
     const heard = event.results[0]?.transcript ?? '';
